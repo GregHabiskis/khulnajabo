@@ -14,7 +14,7 @@ if (!process.env.NEXT_PUBLIC_TINA_CLIENT_ID?.trim() || !process.env.TINA_TOKEN?.
     "Skipping TinaCMS admin: set NEXT_PUBLIC_TINA_CLIENT_ID and TINA_TOKEN to build the authenticated editor.",
   );
 } else {
-  const result = spawnSync("tinacms", ["build", "--noTelemetry", "--skip-search-index"], {
+  const result = spawnSync("tinacms", ["build", "--content=local", "--skip-cloud-checks", "--noTelemetry", "--skip-search-index"], {
     cwd: fileURLToPath(new URL("../", import.meta.url)),
     stdio: "inherit",
   });

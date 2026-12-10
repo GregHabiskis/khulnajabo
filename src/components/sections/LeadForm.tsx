@@ -47,6 +47,7 @@ const emptyValues: FormValues = {
 };
 
 const areaListId = "coverage-areas";
+const shipMyFormEndpoint = "https://shipmyform.com/f/frm_MZnvTrBopjCcXYd3Y8ks";
 const desktopTimeQuery = "(min-width: 1024px) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse))";
 
 function subscribeDesktopTime(callback: () => void) {
@@ -330,18 +331,17 @@ export default function LeadForm({
     setStatus("submitting");
 
     const body = new URLSearchParams({
-      "form-name": "ride-request",
       name: values.name.trim(),
       phone: values.phone.replace(/[\s-]/g, ""),
       pickup: values.pickup.trim(),
       destination: values.destination.trim(),
       date: values.date,
       time: formatRideTime(values.time),
-      "bot-field": String(formData.get("bot-field") ?? ""),
+      _gotcha: String(formData.get("_gotcha") ?? ""),
     });
 
     try {
-      const response = await fetch("/__forms.html", {
+      const response = await fetch(shipMyFormEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: body.toString(),
@@ -429,8 +429,8 @@ export default function LeadForm({
           ) : (
             <form onSubmit={handleSubmit} noValidate>
               <div hidden aria-hidden="true">
-                <label htmlFor="bot-field">Leave this field empty</label>
-                <input id="bot-field" name="bot-field" tabIndex={-1} autoComplete="off" />
+                <label htmlFor="_gotcha">Leave this field empty</label>
+                <input id="_gotcha" name="_gotcha" tabIndex={-1} autoComplete="off" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold tracking-tight">
