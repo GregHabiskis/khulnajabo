@@ -26,7 +26,9 @@ import {
   MessageCircle,
   Phone,
 } from "lucide-react";
-import { site as defaultSite, type Site } from "@/config/site";
+import { sectionId, site as defaultSite, type Site } from "@/config/site";
+import { childDoc, tinaFieldAttr } from "@/lib/tina-field-attr";
+import type { TinaDocs } from "@/components/Landing";
 import { dhakaRideMinute, formatRideTime, isRideTime, rideDaypart, validateRideSchedule } from "@/lib/ride-time";
 import RoadTexture from "@/components/RoadTexture";
 import defaultCopy from "../../../content/site/leadForm.json";
@@ -112,6 +114,7 @@ function TimeChoices({
   copy,
   onChange,
   onDone,
+  doc,
 }: {
   value: string;
   opens: string;
@@ -120,6 +123,7 @@ function TimeChoices({
   copy: typeof defaultCopy.fields.time;
   onChange: (value: string) => void;
   onDone: () => void;
+  doc?: unknown;
 }) {
   const valid = /^\d{2}:\d{2}$/.test(value) && value >= opens && value <= closes;
   const firstHour = Number(opens.slice(0, 2));
@@ -142,13 +146,13 @@ function TimeChoices({
 
   return (
     <Popover.Dialog className="outline-none">
-      <Popover.Heading className="mb-1 text-base font-semibold">{copy.pickerHeading}</Popover.Heading>
+      <Popover.Heading data-tina-field={tinaFieldAttr(doc, "pickerHeading")} className="mb-1 text-base font-semibold">{copy.pickerHeading}</Popover.Heading>
       <p className="mb-4 text-sm text-muted">
         {serviceHoursLabel}
       </p>
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5 text-sm font-medium">
-          <span>{copy.hourLabel}</span>
+          <span data-tina-field={tinaFieldAttr(doc, "hourLabel")}>{copy.hourLabel}</span>
           <ListBox
             aria-label={copy.hourLabel}
             data-time-hours
@@ -164,14 +168,14 @@ function TimeChoices({
             className="h-52 space-y-1 overflow-y-auto rounded-medium bg-content2/40 p-2 outline-none [scrollbar-width:none]"
           >
             {hours.map((item) => (
-              <ListBox.Item id={String(item)} key={item} textValue={`${pad(item % 12 || 12)} ${item < 12 ? "AM" : "PM"}`} className="flex min-h-8 items-center rounded-medium px-2 py-1.5 text-sm data-[selected=true]:bg-primary/15 data-[selected=true]:font-semibold data-[selected=true]:text-primary">
-                {pad(item % 12 || 12)} {item < 12 ? "AM" : "PM"}
+              <ListBox.Item id={String(item)} key={item} textValue={`${pad(item % 12 || 12)} ${item < 12 ? copy.amLabel : copy.pmLabel}`} className="flex min-h-8 items-center rounded-medium px-2 py-1.5 text-sm data-[selected=true]:bg-primary/15 data-[selected=true]:font-semibold data-[selected=true]:text-primary">
+                {pad(item % 12 || 12)} {item < 12 ? copy.amLabel : copy.pmLabel}
               </ListBox.Item>
             ))}
           </ListBox>
         </div>
         <div className="grid gap-1.5 text-sm font-medium">
-          <span>{copy.minuteLabel}</span>
+          <span data-tina-field={tinaFieldAttr(doc, "minuteLabel")}>{copy.minuteLabel}</span>
           <ListBox
             aria-label={copy.minuteLabel}
             data-time-minutes
@@ -196,6 +200,7 @@ function TimeChoices({
       </div>
       <Button
         type="button"
+        data-tina-field={tinaFieldAttr(doc, "doneLabel")}
         className="mt-4 w-full rounded-medium bg-primary text-primary-foreground"
         onPress={() => {
           if (!valid && selected) onChange(selected);
@@ -263,7 +268,14 @@ export default function LeadForm({
   copy = defaultCopy,
   site = defaultSite,
   preview = false,
-}: { copy?: typeof defaultCopy; site?: Site; preview?: boolean } = {}) {
+  tinaDocs,
+}: { copy?: typeof defaultCopy; site?: Site; preview?: boolean; tinaDocs?: TinaDocs } = {}) {
+  const doc = tinaDocs?.leadForm;
+  const settings = tinaDocs?.settings;
+  const settingsLabels = childDoc(settings, "labels");
+  const settingsPhone = childDoc(settings, "phone");
+  const fieldDocs = childDoc(doc, "fields");
+  const timeDoc = childDoc(fieldDocs, "time");
   const [values, setValues] = useState<FormValues>(emptyValues);
   const [validatedFields, setValidatedFields] = useState<Field[]>([]);
   const [status, setStatus] = useState<Status>("idle");
@@ -369,7 +381,7 @@ export default function LeadForm({
 
   return (
     <section
-      id="book"
+      id={sectionId(site.links.book)}
       aria-labelledby="book-title"
       className="luxe-dark relative isolate bg-ink text-dark-ink"
     >
@@ -378,22 +390,23 @@ export default function LeadForm({
         <div className="lg:col-span-5">
           <h2
             id="book-title"
+            data-tina-field={tinaFieldAttr(doc, "heading")}
             className="luxe-heading"
           >
             {copy.heading}
           </h2>
-          <p className="luxe-body mt-4 max-w-md text-dark-muted">
+          <p data-tina-field={tinaFieldAttr(doc, "description")} className="luxe-body mt-4 max-w-md text-dark-muted">
             {copy.description}
           </p>
-          <p className="mt-5 text-base text-dark-muted">
+          <p data-tina-field={tinaFieldAttr(doc, "serviceHoursTemplate")} className="mt-5 text-base text-dark-muted">
             {formatText(copy.serviceHoursTemplate, { serviceHours: site.serviceHours.label })}
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href={site.phone.call} className="inline-flex h-[52px] items-center gap-2 rounded-medium border border-dark-muted px-5 text-sm font-medium text-dark-ink no-underline hover:bg-plum hover:no-underline">
+            <Link href={site.phone.call} data-tina-field={tinaFieldAttr(settingsLabels, "call")} className="inline-flex h-[52px] items-center gap-2 rounded-medium border border-dark-muted px-5 text-sm font-medium text-dark-ink no-underline hover:bg-plum hover:no-underline">
               <Phone className="size-4" aria-hidden="true" /> {site.labels.call}
             </Link>
-            <Link href={site.phone.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex h-[52px] items-center gap-2 rounded-medium border border-dark-muted px-5 text-sm font-medium text-dark-ink no-underline hover:bg-plum hover:no-underline">
+            <Link href={site.phone.whatsapp} data-tina-field={tinaFieldAttr(settingsLabels, "whatsapp")} target="_blank" rel="noopener noreferrer" className="inline-flex h-[52px] items-center gap-2 rounded-medium border border-dark-muted px-5 text-sm font-medium text-dark-ink no-underline hover:bg-plum hover:no-underline">
               <MessageCircle className="size-4" aria-hidden="true" /> {site.labels.whatsapp}
             </Link>
           </div>
@@ -410,19 +423,19 @@ export default function LeadForm({
               <span className="flex size-12 items-center justify-center rounded-medium bg-content2 text-primary">
                 <CheckCircle2 className="size-6" aria-hidden="true" />
               </span>
-              <h3 className="mt-5 text-xl font-semibold tracking-tight">
+              <h3 data-tina-field={tinaFieldAttr(doc, "successHeading")} className="mt-5 text-xl font-semibold tracking-tight">
                 {copy.successHeading}
               </h3>
-              <p className="mt-2 text-[15px] leading-6 text-light-muted">
+              <p data-tina-field={tinaFieldAttr(doc, "successTemplate")} className="mt-2 text-[15px] leading-6 text-light-muted">
                 {formatText(copy.successTemplate, { phone: submitted.phone })}
               </p>
-              <p className="mt-3 text-[15px] text-light-muted">
+              <p data-tina-field={tinaFieldAttr(doc, "scheduleTemplate")} className="mt-3 text-[15px] text-light-muted">
                 {formatText(copy.scheduleTemplate, {
                   date: formatFieldDate(submitted.date),
                   time: formatRideTime(submitted.time),
                 })}
               </p>
-              <Button variant="ghost" className="mt-5 min-h-11 px-0 font-medium text-primary" onPress={resetForm}>
+              <Button variant="ghost" data-tina-field={tinaFieldAttr(doc, "resetLabel")} className="mt-5 min-h-11 px-0 font-medium text-primary" onPress={resetForm}>
                 {copy.resetLabel}
               </Button>
             </div>
@@ -433,10 +446,10 @@ export default function LeadForm({
                 <input id="_gotcha" name="_gotcha" tabIndex={-1} autoComplete="off" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold tracking-tight">
+                <h3 data-tina-field={tinaFieldAttr(doc, "formHeading")} className="text-lg font-semibold tracking-tight">
                   {copy.formHeading}
                 </h3>
-                <p className="mt-1 text-[15px] text-light-muted">{copy.requiredNotice}</p>
+                <p data-tina-field={tinaFieldAttr(doc, "requiredNotice")} className="mt-1 text-[15px] text-light-muted">{copy.requiredNotice}</p>
               </div>
 
               {status === "error" ? (
@@ -451,14 +464,15 @@ export default function LeadForm({
                     aria-hidden="true"
                   />
                   <div>
-                    <p className="text-[15px] font-medium text-danger-soft-foreground">
+                    <p data-tina-field={tinaFieldAttr(doc, "errorHeading")} className="text-[15px] font-medium text-danger-soft-foreground">
                       {copy.errorHeading}
                     </p>
-                    <p className="mt-1 text-[15px] leading-6 text-danger-soft-foreground">
+                    <p data-tina-field={tinaFieldAttr(doc, "errorTemplate")} className="mt-1 text-[15px] leading-6 text-danger-soft-foreground">
                       {renderText(copy.errorTemplate, {
                         phone: (
                           <a
                             href={site.phone.call}
+                            data-tina-field={tinaFieldAttr(settingsPhone, "tel")}
                             className="inline-flex min-h-11 max-w-full items-center break-all align-middle font-medium underline underline-offset-4"
                           >
                             {site.phone.display}
@@ -477,7 +491,7 @@ export default function LeadForm({
                   isRequired
                   isInvalid={Boolean(visibleError("name"))}
                 >
-                  <Label htmlFor="ride-name">{copy.fields.name.label}</Label>
+                  <Label htmlFor="ride-name" data-tina-field={tinaFieldAttr(childDoc(fieldDocs, "name"), "label")}>{copy.fields.name.label}</Label>
                   <Input
                     className="h-[52px] rounded-medium"
                     id="ride-name"
@@ -496,7 +510,7 @@ export default function LeadForm({
                   isRequired
                   isInvalid={Boolean(visibleError("phone"))}
                 >
-                  <Label htmlFor="ride-phone">{copy.fields.phone.label}</Label>
+                  <Label htmlFor="ride-phone" data-tina-field={tinaFieldAttr(childDoc(fieldDocs, "phone"), "label")}>{copy.fields.phone.label}</Label>
                   <Input
                     className="h-[52px] rounded-medium"
                     id="ride-phone"
@@ -516,7 +530,7 @@ export default function LeadForm({
                   isRequired
                   isInvalid={Boolean(visibleError("pickup"))}
                 >
-                  <Label htmlFor="ride-pickup">{copy.fields.pickup.label}</Label>
+                  <Label htmlFor="ride-pickup" data-tina-field={tinaFieldAttr(childDoc(fieldDocs, "pickup"), "label")}>{copy.fields.pickup.label}</Label>
                   <Input
                     className="h-[52px] rounded-medium"
                     id="ride-pickup"
@@ -535,7 +549,7 @@ export default function LeadForm({
                   isRequired
                   isInvalid={Boolean(visibleError("destination"))}
                 >
-                  <Label htmlFor="ride-destination">{copy.fields.destination.label}</Label>
+                  <Label htmlFor="ride-destination" data-tina-field={tinaFieldAttr(childDoc(fieldDocs, "destination"), "label")}>{copy.fields.destination.label}</Label>
                   <Input
                     className="h-[52px] rounded-medium"
                     id="ride-destination"
@@ -562,13 +576,13 @@ export default function LeadForm({
                     value={values.date ? parseDate(values.date) : null}
                     onChange={(date) => update("date", date?.toString() ?? "")}
                   >
-                    <Label>{copy.fields.date.label}</Label>
+                    <Label data-tina-field={tinaFieldAttr(childDoc(fieldDocs, "date"), "label")}>{copy.fields.date.label}</Label>
                     <DateField.Group id="ride-date" fullWidth className="h-[52px] rounded-medium">
                       <DateField.Input aria-describedby={values.date ? "ride-date-selected" : undefined}>
                         {(segment) => <DateField.Segment segment={segment} />}
                       </DateField.Input>
                       <DateField.Suffix>
-                        <DatePicker.Trigger aria-label="Choose date">
+                        <DatePicker.Trigger aria-label={copy.fields.date.pickerLabel}>
                           <DatePicker.TriggerIndicator />
                         </DatePicker.Trigger>
                       </DateField.Suffix>
@@ -580,7 +594,7 @@ export default function LeadForm({
                       ) : null}
                     <FieldError>{visibleError("date")}</FieldError>
                     <DatePicker.Popover>
-                      <Calendar aria-label="Choose ride date" minValue={today ? parseDate(today) : undefined}>
+                      <Calendar aria-label={copy.fields.date.calendarLabel} minValue={today ? parseDate(today) : undefined}>
                         <Calendar.Header>
                           <Calendar.YearPickerTrigger>
                             <Calendar.YearPickerTriggerHeading />
@@ -614,7 +628,7 @@ export default function LeadForm({
                       granularity="minute"
                       hourCycle={12}
                     >
-                      <Label>{copy.fields.time.label}</Label>
+                      <Label data-tina-field={tinaFieldAttr(timeDoc, "label")}>{copy.fields.time.label}</Label>
                       <TimeField.Group id="ride-time" fullWidth className="h-[52px] rounded-medium">
                         <TimeField.Input aria-describedby={hasValidTime && daypart ? "ride-time-selected" : undefined}>
                           {(segment) => <TimeField.Segment segment={segment} />}
@@ -638,6 +652,7 @@ export default function LeadForm({
                                 closes={site.serviceHours.closes}
                                 serviceHoursLabel={site.serviceHours.label}
                                 copy={copy.fields.time}
+                                doc={timeDoc}
                                 onChange={(time) => update("time", time)}
                                 onDone={() => setTimeOpen(false)}
                               />
@@ -647,7 +662,7 @@ export default function LeadForm({
                       </TimeField.Group>
                       {hasValidTime && daypart ? (
                         <p id="ride-time-selected" className="text-[15px] text-muted" aria-live="polite">
-                          {copy.dayparts[daypart]}
+                          <span data-tina-field={tinaFieldAttr(childDoc(doc, "dayparts"), daypart)}>{copy.dayparts[daypart]}</span>
                         </p>
                       ) : null}
                       <FieldError>{visibleError("time")}</FieldError>
@@ -658,6 +673,7 @@ export default function LeadForm({
                   value={values.time}
                   defaultTime={site.serviceHours.opens}
                   copy={copy.fields.time}
+                  doc={timeDoc}
                   helper={hasValidTime && daypart ? copy.dayparts[daypart] : undefined}
                   error={visibleError("time")}
                   onChange={(time) => update("time", time)}
@@ -672,6 +688,7 @@ export default function LeadForm({
               </datalist>
 
               <Button
+                data-tina-field={tinaFieldAttr(doc, status === "submitting" ? "submittingLabel" : "submitLabel")}
                 type="submit"
                 size="lg"
                 fullWidth

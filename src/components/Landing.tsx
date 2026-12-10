@@ -7,24 +7,31 @@ import Safety from "@/components/sections/Safety";
 import Faq from "@/components/sections/Faq";
 import LeadForm from "@/components/sections/LeadForm";
 import Footer from "@/components/sections/Footer";
-import { createSite } from "@/config/site";
-import type { LandingContent } from "@/config/landing-content";
+import { createSite, sectionId } from "@/config/site";
+import type { LandingContent, Section } from "@/config/landing-content";
 
-export default function Landing({ content, preview = false }: { content: LandingContent; preview?: boolean }) {
+/** Live Tina documents per section (preview only); used for click-to-edit. */
+export type TinaDocs = Partial<Record<Section, unknown>>;
+
+export default function Landing({ content, preview = false, tinaDocs }: {
+  content: LandingContent;
+  preview?: boolean;
+  tinaDocs?: TinaDocs;
+}) {
   const site = createSite(content.settings, content.fares);
   return (
     <>
-      <Navbar copy={content.navbar} site={site} />
-      <main id="main" className="bg-background">
-        <Hero copy={content.hero} site={site} />
-        <HowItWorks copy={content.howItWorks} />
-        <Safety copy={content.safety} />
-        <Fares copy={content.fares} site={site} />
-        <Coverage copy={content.coverage} site={site} />
-        <Faq copy={content.faq} site={site} />
-        <LeadForm copy={content.leadForm} site={site} preview={preview} />
+      <Navbar copy={content.navbar} site={site} tinaDocs={tinaDocs} />
+      <main id={sectionId(site.links.main)} className="bg-background">
+        <Hero copy={content.hero} site={site} tinaDocs={tinaDocs} />
+        <HowItWorks copy={content.howItWorks} site={site} tinaDocs={tinaDocs} />
+        <Safety copy={content.safety} site={site} tinaDocs={tinaDocs} />
+        <Fares copy={content.fares} site={site} tinaDocs={tinaDocs} />
+        <Coverage copy={content.coverage} site={site} tinaDocs={tinaDocs} />
+        <Faq copy={content.faq} site={site} tinaDocs={tinaDocs} />
+        <LeadForm copy={content.leadForm} site={site} preview={preview} tinaDocs={tinaDocs} />
       </main>
-      <Footer copy={content.footer} site={site} />
+      <Footer copy={content.footer} site={site} tinaDocs={tinaDocs} />
     </>
   );
 }

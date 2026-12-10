@@ -32,6 +32,13 @@ export function fareError(value) {
 
 export const fareKeys = /** @type {const} */ (["base", "perKm", "minimum"]);
 
+/** @param {unknown} value */
+export function anchorError(value) {
+  if (typeof value !== "string" || !/^#[a-z][a-z0-9-]*$/.test(value)) {
+    return "Enter a section link like #book (a # followed by lowercase letters, numbers or hyphens).";
+  }
+}
+
 /** @param {string} tel */
 export function displayPhone(tel) {
   return tel.replace(/^(\+880)(1\d{3})(\d{6})$/, "$1 $2-$3");

@@ -1,5 +1,5 @@
 import type { Template, TinaField } from "tinacms";
-import { clockError, fareError, hoursOrderError, phoneError } from "../src/lib/site-validation.mjs";
+import { anchorError, clockError, fareError, hoursOrderError, phoneError } from "../src/lib/site-validation.mjs";
 
 function fieldLabel(name: string) {
   const label = name.replace(/([a-z])([A-Z])/g, "$1 $2");
@@ -55,6 +55,9 @@ export const siteTemplates: Template[] = [
     fields: [
       ...texts("name", "tagline", "pageTitle", "skipLink"),
       group("labels", texts("book", "call", "whatsapp", "howItWorks", "fares", "coverage", "safety", "faq"), "Shared links and buttons"),
+      group("links", ["book", "main", "howItWorks", "fares", "coverage", "safety", "faq"].map((name): TinaField => ({
+        ...text(name), ui: { validate: anchorError },
+      }) as TinaField), "Shared destinations (section anchors)"),
       paragraph("description"),
       group("phone", [text("tel", "International number (e.g. +8801911678797)", { validate: phoneError })]),
       group("location", texts("city", "country", "label", "region")),
@@ -77,11 +80,11 @@ export const siteTemplates: Template[] = [
   {
     name: "hero", label: "Hero",
     fields: [
-      ...texts("headingBefore", "headingEmphasis"),
+      text("headingBefore"),
       paragraph("description"),
-      ...texts("areasCoveredLabel", "minimumFareLabel", "cashLabel", "dropOffLabel", "helmetValue", "helmetRideLabel", "callLabel", "fareLabel",
-        "ridersLabel", "helmetLabel", "areaCountSuffix", "pickupLabel", "dropLabel", "examplePickup", "exampleDrop", "exampleLabel", "exampleTripLabel", "tripSeparator",
-        "baseFareLabel", "perKmPrefix", "perKmSuffix"),
+      ...texts("areasCoveredLabel", "cashLabel", "dropOffLabel", "helmetValue", "helmetRideLabel", "callLabel", "fareLabel",
+        "ridersLabel", "helmetLabel", "pickupLabel", "dropLabel", "examplePickup", "exampleDrop", "exampleLabel", "exampleTripLabel", "tripSeparator",
+        "perKmPrefix", "perKmSuffix"),
     ],
   },
   {
@@ -108,7 +111,7 @@ export const siteTemplates: Template[] = [
     name: "coverage", label: "Coverage",
     fields: [
       text("heading"), paragraph("description"), text("unlistedHeading"), paragraph("unlistedDescription"),
-      ...texts("areasHeading", "areaCountSuffix"), paragraph("caption"),
+      text("areasHeading"), paragraph("caption"),
     ],
   },
   {
@@ -135,8 +138,9 @@ export const siteTemplates: Template[] = [
       ...texts("formHeading", "requiredNotice"),
       group("fields", [
         rideField("name", "Name"), rideField("phone", "Phone"), rideField("pickup", "Pickup"),
-        rideField("destination", "Destination"), rideField("date", "Date", false),
-        group("time", [...texts("label", "requiredMessage", "pastMessage"), paragraph("invalidTemplate", keepTokens), ...texts("pickerHeading", "pickerTrigger", "hourLabel", "minuteLabel", "doneLabel", "clearLabel", "cancelLabel", "setLabel", "keyboardLabel", "dialLabel", "placeholder")]),
+        rideField("destination", "Destination"),
+        group("date", [...texts("label", "requiredMessage", "invalidMessage", "pickerLabel", "calendarLabel")], "Date"),
+        group("time", [...texts("label", "requiredMessage", "pastMessage"), paragraph("invalidTemplate", keepTokens), ...texts("pickerHeading", "pickerTrigger", "hourLabel", "minuteLabel", "doneLabel", "clearLabel", "cancelLabel", "setLabel", "keyboardLabel", "dialLabel", "amLabel", "pmLabel")]),
       ], "Field labels and validation"),
       group("dayparts", texts("morning", "noon", "afternoon", "evening")),
       ...texts("submitLabel", "submittingLabel"), paragraph("contactNotice"),

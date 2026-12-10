@@ -3,18 +3,20 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { Clock3, Keyboard } from "lucide-react";
 import { formatRideTime } from "@/lib/ride-time";
+import { tinaFieldAttr } from "@/lib/tina-field-attr";
 import defaultCopy from "../../../content/site/leadForm.json";
 import "./AnalogTimePicker.css";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export default function AnalogTimePicker({ value, defaultTime, copy, helper, error, onChange }: {
+export default function AnalogTimePicker({ value, defaultTime, copy, helper, error, onChange, doc }: {
   value: string;
   defaultTime: string;
   copy: typeof defaultCopy.fields.time;
   helper?: string;
   error?: string;
   onChange: (value: string) => void;
+  doc?: unknown;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -79,15 +81,15 @@ export default function AnalogTimePicker({ value, defaultTime, copy, helper, err
 
   return (
     <div className="analog-field">
-      <label htmlFor="ride-time" className="label" data-slot="label">{copy.label} <span aria-hidden="true">*</span></label>
-      <button ref={trigger} id="ride-time" type="button" role="combobox" data-time-trigger className="analog-trigger" aria-label={`${copy.label}: ${value ? formatRideTime(value) : copy.placeholder}`} aria-haspopup="dialog" aria-expanded={isOpen} aria-controls="analog-time-dialog" aria-invalid={!!error} aria-describedby={[helper ? "ride-time-selected" : "", error ? "ride-time-error" : ""].filter(Boolean).join(" ") || undefined} onClick={open}>
-        <span className={value ? "" : "analog-placeholder"}>{value ? formatRideTime(value) : copy.placeholder}</span><Clock3 size={18} aria-hidden="true" />
+      <label htmlFor="ride-time" data-tina-field={tinaFieldAttr(doc, "label")} className="label" data-slot="label">{copy.label} <span aria-hidden="true">*</span></label>
+      <button ref={trigger} id="ride-time" type="button" role="combobox" data-time-trigger className="analog-trigger" aria-label={`${copy.label}: ${value ? formatRideTime(value) : copy.pickerTrigger}`} aria-haspopup="dialog" aria-expanded={isOpen} aria-controls="analog-time-dialog" aria-invalid={!!error} aria-describedby={[helper ? "ride-time-selected" : "", error ? "ride-time-error" : ""].filter(Boolean).join(" ") || undefined} onClick={open}>
+        <span data-tina-field={tinaFieldAttr(doc, "pickerTrigger")} className={value ? "" : "analog-placeholder"}>{value ? formatRideTime(value) : copy.pickerTrigger}</span><Clock3 size={18} aria-hidden="true" />
       </button>
       {helper && <p id="ride-time-selected" className="text-[15px] text-muted" aria-live="polite">{helper}</p>}
       {error && <p id="ride-time-error" className="text-sm text-danger" role="alert">{error}</p>}
       <dialog ref={dialog} id="analog-time-dialog" data-analog-time-dialog className="analog-dialog" aria-labelledby="analog-title" onCancel={(event) => { event.preventDefault(); close(); }}>
         <div className="analog-content" onKeyDown={(event) => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); }}>
-          <h2 id="analog-title" className="analog-title">{copy.pickerHeading}</h2>
+          <h2 id="analog-title" data-tina-field={tinaFieldAttr(doc, "pickerHeading")} className="analog-title">{copy.pickerHeading}</h2>
           <div className="analog-readout">
             <div className="analog-time">
               <button type="button" data-time-mode="hour" aria-label={copy.hourLabel} aria-pressed={mode === "hour"} onClick={() => setMode("hour")}>{pad(displayHour)}</button>
@@ -95,8 +97,8 @@ export default function AnalogTimePicker({ value, defaultTime, copy, helper, err
               <button type="button" data-time-mode="minute" aria-label={copy.minuteLabel} aria-pressed={mode === "minute"} onClick={() => setMode("minute")}>{pad(minute)}</button>
             </div>
             <div className="analog-period">
-              <button type="button" aria-pressed={!pm} onClick={() => changeHour(displayHour, false)}>AM</button>
-              <button type="button" aria-pressed={pm} onClick={() => changeHour(displayHour, true)}>PM</button>
+              <button type="button" data-tina-field={tinaFieldAttr(doc, "amLabel")} aria-pressed={!pm} onClick={() => changeHour(displayHour, false)}>{copy.amLabel}</button>
+              <button type="button" data-tina-field={tinaFieldAttr(doc, "pmLabel")} aria-pressed={pm} onClick={() => changeHour(displayHour, true)}>{copy.pmLabel}</button>
             </div>
           </div>
           {keyboard ? (
@@ -119,9 +121,9 @@ export default function AnalogTimePicker({ value, defaultTime, copy, helper, err
           )}
           <div className="analog-actions">
             <button type="button" className="analog-toggle" aria-label={keyboard ? copy.dialLabel : copy.keyboardLabel} onClick={() => { if (!keyboard) { setKeyHour(draft ? pad(displayHour) : ""); setKeyMinute(draft ? pad(minute) : ""); } else if (keyboardValid) { setDraft(`${pad(Number(keyHour) % 12 + (pm ? 12 : 0))}:${pad(Number(keyMinute))}`); } else if (keyboardEmpty) setDraft(""); else return; setKeyboard(!keyboard); }}>{keyboard ? <Clock3 size={21} /> : <Keyboard size={21} />}</button>
-            <button type="button" onClick={() => { setDraft(""); setKeyHour(""); setKeyMinute(""); }}>{copy.clearLabel}</button>
-            <button type="button" onClick={close}>{copy.cancelLabel}</button>
-            <button type="button" className="analog-set" disabled={keyboard && !keyboardEmpty && !keyboardValid} onClick={setTime}>{copy.setLabel}</button>
+            <button type="button" data-tina-field={tinaFieldAttr(doc, "clearLabel")} onClick={() => { setDraft(""); setKeyHour(""); setKeyMinute(""); }}>{copy.clearLabel}</button>
+            <button type="button" data-tina-field={tinaFieldAttr(doc, "cancelLabel")} onClick={close}>{copy.cancelLabel}</button>
+            <button type="button" data-tina-field={tinaFieldAttr(doc, "setLabel")} className="analog-set" disabled={keyboard && !keyboardEmpty && !keyboardValid} onClick={setTime}>{copy.setLabel}</button>
           </div>
         </div>
       </dialog>

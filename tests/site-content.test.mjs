@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { siteTemplates } from "../tina/site-templates.ts";
-import { displayPhone, fareError, fareKeys } from "../src/lib/site-validation.mjs";
+import { anchorError, displayPhone, fareError, fareKeys } from "../src/lib/site-validation.mjs";
 
 const directory = new URL("../content/site/", import.meta.url);
 
@@ -55,6 +55,40 @@ test("the Tina editor rejects invalid contact details, hours, and fares", () => 
     for (const value of [-25, Infinity, NaN]) assert.match(validate(value), /finite fare/);
     assert.equal(validate(0), undefined);
   }
+});
+
+test("shared destinations are single-sourced in settings and must be valid anchors", () => {
+  const read = (name) => JSON.parse(readFileSync(new URL(`${name}.json`, directory), "utf8"));
+  const settings = siteTemplates.find(({ name }) => name === "settings").fields;
+  const links = settings.find(({ name }) => name === "links");
+  assert.ok(links, "settings template has a links group");
+  for (const field of links.fields) {
+    assert.equal(field.ui.validate(read("settings").links[field.name]), undefined, field.name);
+    assert.match(field.ui.validate("book"), /section link/);
+    assert.match(field.ui.validate("#Book"), /section link/);
+    assert.match(field.ui.validate("#"), /section link/);
+    assert.equal(field.ui.validate("#book"), undefined);
+  }
+  assert.equal(anchorError("#how-it-works"), undefined);
+});
+
+test("texts that are exactly the same thing appear only once", () => {
+  const read = (name) => JSON.parse(readFileSync(new URL(`${name}.json`, directory), "utf8"));
+  const hero = siteTemplates.find(({ name }) => name === "hero").fields.map(({ name }) => name);
+  // City heading emphasis is settings.location.city; fare labels live on the fares rows.
+  for (const removed of ["headingEmphasis", "minimumFareLabel", "baseFareLabel", "areaCountSuffix"]) {
+    assert.ok(!hero.includes(removed), `hero.${removed} removed`);
+    assert.ok(!(removed in read("hero")), `hero.json ${removed} removed`);
+  }
+  const coverage = siteTemplates.find(({ name }) => name === "coverage").fields.map(({ name }) => name);
+  assert.ok(!coverage.includes("areaCountSuffix"), "coverage.areaCountSuffix removed");
+  const leadForm = read("leadForm");
+  assert.ok(!("placeholder" in leadForm.fields.time), "time placeholder merged into pickerTrigger");
+  assert.equal(leadForm.fields.time.pickerTrigger, "Choose time");
+  assert.equal(leadForm.fields.time.amLabel, "AM");
+  assert.equal(leadForm.fields.time.pmLabel, "PM");
+  assert.equal(leadForm.fields.date.pickerLabel, "Choose date");
+  assert.equal(leadForm.fields.date.calendarLabel, "Choose ride date");
 });
 
 test("changing the canonical contact number changes the formatted number", () => {

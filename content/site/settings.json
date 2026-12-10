@@ -15,6 +15,15 @@
     "safety": "Safety",
     "faq": "FAQ"
   },
+  "links": {
+    "book": "#book",
+    "main": "#main",
+    "howItWorks": "#how-it-works",
+    "fares": "#fares",
+    "coverage": "#coverage",
+    "safety": "#safety",
+    "faq": "#faq"
+  },
   "phone": {
     "tel": "+8801911678797"
   },

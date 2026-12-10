@@ -22,5 +22,8 @@ async function DocumentPreview({ params }: { params: Promise<{ section: string }
   const { section } = await params;
   if (!Object.hasOwn(landingContent, section)) notFound();
   const key = section as Section;
-  return <Preview section={key} request={previewQuery(key)} />;
+  const requests = Object.fromEntries(
+    (Object.keys(landingContent) as Section[]).map((name) => [name, previewQuery(name)]),
+  ) as Record<Section, ReturnType<typeof previewQuery>>;
+  return <Preview section={key} requests={requests} />;
 }
