@@ -9,8 +9,8 @@ fares, browse covered areas, and request a ride.
 Built with Next.js App Router, TypeScript, Tailwind CSS v4, HeroUI v3, and
 lucide-react.
 
-- Static pages, TinaCMS for editing site content, and a Netlify Function that sends a Telegram notification for each verified ride request.
-- No application database or customer accounts. Netlify Forms still stores ride requests; Tina stores site copy in Git.
+- Static pages, TinaCMS for editing site content, and ShipMyForm for ride requests.
+- No application database or customer accounts. ShipMyForm stores ride requests; Tina stores site copy in Git.
 
 ## Requirements
 
@@ -60,21 +60,21 @@ require a sign-in.
 ### Enable the live admin
 
 1. In [TinaCloud](https://app.tina.io/), create a project for
-   `GregHabiskis/khulna-jabo`. When installing the Tina GitHub App, grant
+   `GregHabiskis/khulnajabo`. When installing the Tina GitHub App, grant
    access to **only this repository**. Use `main` as the production branch.
 2. In the Tina project, allow the production site URL
-   `https://khulnajabo.netlify.app` and invite only the people who should
+   `https://khulnajabo.vercel.app` and invite only the people who should
    have edit access.
-3. In **Netlify → Site configuration → Environment variables**, set
+3. In **Vercel → Project Settings → Environment Variables**, set
    `NEXT_PUBLIC_TINA_CLIENT_ID` and `TINA_TOKEN` (the TinaCloud read-only token)
    for production builds. Keep `TINA_TOKEN` private and never prefix it with
-   `NEXT_PUBLIC_`. Netlify supplies the branch; `NEXT_PUBLIC_TINA_BRANCH` can
-   override it if needed.
+   `NEXT_PUBLIC_`. The Tina branch defaults to `main`; `NEXT_PUBLIC_TINA_BRANCH`
+   can override it if needed.
 4. Redeploy, then sign in at
-   <https://khulnajabo.netlify.app/admin/index.html>. Open **Site content**
+   <https://khulnajabo.vercel.app/admin/>. Open **Site content**
    and select a section. Edits appear in the preview as you type without
-   changing the public site. Saving writes to GitHub, then Netlify
-   automatically builds and publishes the saved copy.
+   changing the public site. Saving writes to GitHub; redeploy the site
+   (automatically once the Vercel Git connection below is authorized) to publish.
 
 Without both build variables, the production admin URL returns 404 rather
 than exposing the unauthenticated local editor. The public site still builds.
@@ -112,93 +112,51 @@ The form in `src/components/sections/LeadForm.tsx` checks:
 - The date and time must be within the published service hours and cannot
   be earlier than the current minute in Khulna, regardless of device time zone.
 
-Nothing is stored in a database. Submissions go to Netlify Forms.
+Nothing is stored in a database. Submissions go to ShipMyForm.
 
-- Success confirms that the form accepted the request. A rider still needs to
-  call back to confirm the trip.
+- Success confirms that ShipMyForm accepted the request. A rider still needs
+  to call back to confirm the trip.
 
-### How Netlify Forms is wired
+### How ShipMyForm is wired
 
-`public/__forms.html` contains a hidden static copy of the form named
-`ride-request`. Netlify scans it at deploy time to register the form. The React
-form posts URL-encoded values to `/__forms.html` with the same `form-name`, so
-Netlify accepts the submission.
+`LeadForm.tsx` posts URL-encoded fields (`name`, `phone`, `pickup`,
+`destination`, `date`, `time`, and the `_gotcha` honeypot) directly to the
+ShipMyForm endpoint `https://shipmyform.com/f/frm_MZnvTrBopjCcXYd3Y8ks`.
+The form only accepts submissions from `khulnajabo.vercel.app`, and email
+notifications to the ShipMyForm account owner are on. A Telegram connector
+exists but requires ShipMyForm Starter, so Telegram alerts are off on the
+free plan. Add one in the ShipMyForm dashboard after upgrading if wanted.
+Do not paste bot tokens or other secrets into this repository or chat.
 
-**Netlify Forms only works after deploying to Netlify.** Local development has
-no Netlify form handler, so the POST fails and the form correctly shows its
-error state and the fallback phone number. Test a real submission on the
+Submissions from localhost are rejected by the allowed-domains setting, so
+the form’s error state will show locally; test real submissions only on the
 deployed site.
-
-## Telegram notification
-
-Netlify invokes `netlify/functions/submission-created.ts` for verified form
-submissions. It sends plain-text Telegram messages for valid `ride-request`
-submissions only and ignores submissions with a filled honeypot. Fast
-submissions are not dropped just for being fast. The message includes the ride
-details and a WhatsApp link for the rider to contact the customer. Netlify
-Forms stores the request even if the Telegram notification fails. If delivery
-of the form event is delayed past the requested minute, the function skips
-that Telegram alert; staff can still find the request in Forms.
-
-### Telegram setup
-
-1. Open `@BotFather`, run `/newbot`, and copy the bot token. Keep it private.
-2. Open your bot and send it any message. A bot cannot message you first.
-3. Request `https://api.telegram.org/bot<TOKEN>/getUpdates` using the token
-   locally. Copy `result[].message.chat.id` from your message.
-4. Verify the token and chat ID before deploying. In fish, run:
-
-   ```fish
-   read --silent --prompt-str 'Bot token: ' TELEGRAM_BOT_TOKEN
-   read --prompt-str 'Chat ID: ' TELEGRAM_CHAT_ID
-   curl --fail-with-body --silent --show-error \
-     "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
-     --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
-     --data-urlencode 'text=Khulna Jabo setup test'
-   set --erase TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID
-   ```
-
-   Check that Telegram returns `"ok": true` and the message arrives.
-5. In Netlify, open **Site configuration → Environment variables** and set
-   `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` for production Functions. Mark
-   the values as secret where available. Do not use a `NEXT_PUBLIC_` prefix
-   or commit either value.
-6. Deploy and submit one test request through the live form. Confirm it
-   appears in Netlify Forms and in Telegram. The event function does not run
-   under `pnpm dev`.
 
 ## Live deployment
 
-- Site: <https://khulnajabo.netlify.app>
-- Netlify project: <https://app.netlify.com/projects/khulnajabo>
-- GitHub: <https://github.com/GregHabiskis/khulna-jabo>
+- Site: <https://khulnajabo.vercel.app>
+- Vercel project: `ringlume/khulnajabo`
+- GitHub: <https://github.com/GregHabiskis/khulnajabo>
 
-Pushes to `main` trigger a Netlify build from the connected GitHub repository.
-`netlify.toml` sets the build command (`pnpm test && pnpm build`), the publish
-directory (`.next`), `NODE_VERSION = "22"`, and HTML form detection. It also declares
-`@netlify/plugin-nextjs`: Netlify auto-installs the runtime for sites imported
-through its UI, but this project was linked through the API, so the plugin is
-listed explicitly.
+`vercel.json` sets the framework and build command (`pnpm test && pnpm
+build`), so tests run before every production build. The Tina client and
+token are production environment variables in Vercel (copied from the old
+Netlify project); without them the site still builds but `/admin/` is omitted.
 
-To deploy from this machine instead of pushing:
+The Vercel Git connection is not linked yet: the CLI could not connect the
+renamed repository. In the Vercel dashboard (Project → Settings → Git),
+connect `GregHabiskis/khulnajabo` so pushes to `main` deploy automatically.
+Until then, deploy from this machine with:
 
 ```fish
-netlify deploy --build --prod
+pnpm dlx vercel deploy --prod
 ```
 
 ### Form notifications
 
-Use **Forms → Notifications** in Netlify to confirm that `ride-request` sends
-email to an inbox the team checks. With the inbox owner’s approval, use one
-marked test request after deployment and confirm receipt in Netlify Forms,
-email, and Telegram.
-
-If Telegram stops arriving, check the email inbox and Netlify Forms for
-requests before trying to resend anything. In the `submission-created` function
-logs, look for `BOOKING_TELEGRAM_FAILURE`. If a log monitor is already
-connected, alert the team when two failures appear in 10 minutes. Check the
-bot credentials and destination, then follow up on stored requests. The
-function does not retry Telegram sends automatically.
+ShipMyForm emails the account owner for each accepted submission. Confirm
+that inbox is monitored. With the inbox owner’s approval, submit one marked
+test request on the live site and confirm receipt in ShipMyForm and email.
 
 ## Verification
 
@@ -212,13 +170,12 @@ pnpm start
 ```
 
 Then open http://localhost:3000 and check the page at narrow and wide widths.
-Form submission can only be verified on Netlify.
+A real booking submission can only be verified on the deployed site.
 
 ## Project structure
 
 ```text
-public/__forms.html              Hidden form Netlify scans at build time
-netlify/functions/submission-created.ts  Telegram notification for verified ride requests
+vercel.json                      Vercel framework and build command
 src/app/globals.css              HeroUI imports and the whole theme
 src/app/layout.tsx               Fonts, metadata, LocalBusiness JSON-LD
 src/app/page.tsx                 Section order
@@ -230,5 +187,4 @@ src/components/sections/         Navbar, Hero, HowItWorks, Fares,
 content/site/                    Editable TinaCMS documents
 tina/                            Tina admin configuration and field schema
 src/config/site.ts               Shared content and derived contact links
-netlify.toml                     Build and Node settings
 ```
