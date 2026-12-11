@@ -91,6 +91,19 @@ test("texts that are exactly the same thing appear only once", () => {
   assert.equal(leadForm.fields.date.calendarLabel, "Choose ride date");
 });
 
+test("the committed Tina schema lock matches the templates (TinaCloud reindexes only when it changes)", () => {
+  const lock = readFileSync(new URL("../tina/tina-lock.json", import.meta.url), "utf8");
+  const names = [];
+  const collect = (fields) => fields.forEach((field) => { names.push(field.name); if (field.fields) collect(field.fields); });
+  siteTemplates.forEach((template) => collect(template.fields));
+  for (const name of new Set(names)) {
+    assert.ok(lock.includes(`"name":"${name}"`), `tina-lock.json is missing field ${name}; regenerate with pnpm run tina:build`);
+  }
+  for (const removed of ["headingEmphasis", "minimumFareLabel", "baseFareLabel", "areaCountSuffix"]) {
+    assert.ok(!lock.includes(`"name":"${removed}"`), `tina-lock.json still contains removed field ${removed}`);
+  }
+});
+
 test("changing the canonical contact number changes the formatted number", () => {
   assert.equal(displayPhone("+8801911678797"), "+880 1911-678797");
   assert.equal(displayPhone("+8801712345678"), "+880 1712-345678");
